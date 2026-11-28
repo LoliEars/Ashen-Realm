@@ -15,6 +15,8 @@ import { makePuttyCave, installPutty, puttyBehaviours, puttyArt } from './putty.
 import { makeTrench, installTrench, trenchBehaviours, trenchArt } from './trench.js';
 import { installDomain } from './domain.js';
 import { installGospel } from './gospel.js';
+import { DG_DECOR, dgFloor, dgWall, dressDungeon } from './dressing.js';
+import { makeSite, installSite, installScpFx, scpBehaviours, scpArt, SCP_POOL } from './scp.js';
 import { HALL } from './prayer.js';
 import { installClasses } from './classes.js';
 import { installTreasure } from './treasure.js';
@@ -119,6 +121,7 @@ const DECOR = {
   fern(ctx, d, T) { const sw = Math.sin(T * 1.6 + d.x) * 2; ctx.strokeStyle = '#3e9a34'; ctx.lineWidth = 3; for (const a of [-1.1, -0.5, 0, 0.5, 1.1]) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(Math.sin(a) * 10 + sw, -10, Math.sin(a) * 16 + sw, -14 + Math.abs(a) * 5); ctx.stroke(); } ctx.lineWidth = 1; },
   log(ctx, d) { SH(ctx, 16); R2(ctx, '#2a1a10', -17, -12, 34, 12); R2(ctx, '#6a4224', -15, -11, 30, 9); OV(ctx, '#a07444', 15, -6, 4, 5); OV(ctx, '#6a4224', 15, -6, 2, 2.5); R2(ctx, '#3e8a34', -6, -14, 8, 3); },
 };
+Object.assign(DECOR, DG_DECOR); // themed wall fixtures and props for the standard dungeons (dressing.js)
 /** Pirate Cave floor colours by type (see makePirateCave); 3 is the ship deck. */
 const CAVE_FLOOR = { 1: '#b8945e', 2: '#7a5a3a', 4: '#3a2c30', 5: '#4a8a3a', 6: '#3c7432' };
 /** Walking on a realm road multiplies your speed by this (a terrain bonus, not the Speedy buff). */
@@ -187,17 +190,22 @@ function makeDungeon(id) {
       if (kind === 'round') ok = dx * dx + dy * dy <= 1.05;
       else if (kind === 'cross') ok = Math.abs(dx) < 0.42 || Math.abs(dy) < 0.42;
       else if (kind === 'octagon' || kind === 'boss') ok = Math.min(lx, w - 1 - lx) + Math.min(ly, h - 1 - ly) >= cut;
+      else if (kind === 'diamond') ok = Math.abs(dx) + Math.abs(dy) <= 1.2 || Math.abs(dx) < 0.25 || Math.abs(dy) < 0.25;
       if (ok) open(x, y);
     }
+    const offAxis = (x, y) => Math.abs(x - cx) > 1 && Math.abs(y - cy) > 1;
+    if (kind === 'pillars') { const rr = Math.min(w, h) / 2 - 2.2; for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2 + Math.PI / 8, x = Math.round(cx + Math.cos(a) * rr), y = Math.round(cy + Math.sin(a) * rr); if (offAxis(x, y)) wall(x, y); } } // a ring of columns
+    if (kind === 'square' || kind === 'octagon' || kind === 'pillars') for (let k = 2; k < Math.max(w, h) - 2; k += 3) { // buttresses: one-tile bumps along the walls
+      for (const [x, y] of [[x0 + k, y0], [x0 + k, y0 + h - 1], [x0, y0 + k], [x0 + w - 1, y0 + k]]) if (x >= x0 && x < x0 + w && y >= y0 && y < y0 + h && Math.abs(x - cx) > 2 && Math.abs(y - cy) > 2 && Math.random() < 0.6) wall(x, y); }
     if (kind === 'hall') for (let y = y0 + 2; y < y0 + h - 2; y += 3) for (let x = x0 + 2; x < x0 + w - 2; x += 3) if (Math.abs(x - cx) > 1 && Math.abs(y - cy) > 1) wall(x, y);
     return { x: x0, y: y0, w, h, cx: cx + 0.5, cy: cy + 0.5, kind };
   };
-  const shapes = ['square', 'round', 'cross', 'hall', 'octagon'], rooms = path.map((c, i) => {
+  const shapes = ['square', 'round', 'cross', 'hall', 'octagon', 'diamond', 'pillars'], rooms = path.map((c, i) => {
     if (i === 0) return room(c, 'square', 7, 7);
     if (i === len - 1) return room(c, 'boss', 17, 17);
-    return room(c, shapes[(i + ri(0, 4)) % shapes.length], 9 + 2 * ri(0, 3), 9 + 2 * ri(0, 3));
+    return room(c, shapes[(i + ri(0, 6)) % shapes.length], 9 + 2 * ri(0, 3), 9 + 2 * ri(0, 3));
   });
-  const branches = branchCells.map((b) => { const r = room(b.cell, pick(['square', 'round', 'octagon', 'hall']), 9 + 2 * ri(0, 1), 9 + 2 * ri(0, 1)); r.deep = !!b.deep; return r; });
+  const branches = branchCells.map((b) => { const r = room(b.cell, pick(['square', 'round', 'octagon', 'hall', 'pillars', 'diamond']), 9 + 2 * ri(0, 1), 9 + 2 * ri(0, 1)); r.deep = !!b.deep; return r; });
   // doors: the corridor tiles just outside each room's bounding box, one 3-wide gap per connection
   const links = []; for (let i = 1; i < len; i++) links.push([path[i - 1], path[i]]); for (const b of branchCells) links.push([b.from, b.cell]);
   const all = [...path.map((c, i) => [c, rooms[i]]), ...branchCells.map((b, i) => [b.cell, branches[i]])], byCell = new Map(all.map(([c, r]) => [c.join(), r]));
@@ -342,11 +350,11 @@ const WTYPES = LIVE_WT, ATYPES = LIVE_AB, RTYPES = ['leather', 'robe', 'heavy'];
 /** The class whose gear drops lean toward (set when a Game starts). */
 export const LOOT_FOR = { cls: null };
 function rollBase(lt) {
-  const t = clamp(lt - (Math.random() < 0.6 ? 1 : 0) + (Math.random() < 0.15 ? 1 : 0), 0, 6), k = Math.random();
-  const C = LOOT_FOR.cls && CLASSES[LOOT_FOR.cls], mine = C && Math.random() < 0.35; // a third of weapon and ability drops suit the class you play
+  const early = lt <= 3, t = clamp(lt - (Math.random() < (early ? 0.35 : 0.6) ? 1 : 0) + (Math.random() < (early ? 0.3 : 0.15) ? 1 : 0), 0, 6), k = Math.random(); // early tiers lean upward so drops are real upgrades
+  const C = LOOT_FOR.cls && CLASSES[LOOT_FOR.cls], mine = C && Math.random() < 0.5; // half of weapon, ability and armor drops suit the class you play
   if (k < 0.3) return `w:${mine ? C.weapon : pick(WTYPES)}:${t}`;
   if (k < 0.5) return `a:${mine ? C.ability : pick(ATYPES)}:${Math.min(t, 5)}`;
-  if (k < 0.75) return `r:${pick(RTYPES)}:${t}`;
+  if (k < 0.75) return `r:${mine ? C.armor : pick(RTYPES)}:${t}`;
   return `g:${pick(STATS)}:${Math.min(t, 5)}`;
 }
 const rollRarity = (lt, boost) => { const m = 1 + lt * 0.18 + boost, p = [0.004 * m, 0.03 * m, 0.1 * m, 0.27 * m]; let x = Math.random(); if (x < p[0]) return 4; x -= p[0]; if (x < p[1]) return 3; x -= p[1]; if (x < p[2]) return 2; x -= p[2]; return x < p[3] ? 1 : 0; };
@@ -372,11 +380,12 @@ function rollLoot(def, bonus = false, src = 'realm', mult = 1, pots = 1) {
     for (let i = 0; i < Math.max(1, Math.round(ri(1, 2) * mult)); i++) out.push(`p:${pick(STATS)}`);
     if (Math.random() < 0.25 * Math.min(mult, 2)) out.push(`egg:${eggTier(def.lt)}`);
     if (def.id === 'sovereign' && UNIQUE_BY_SRC[src]) out.push(rollUnique(src, def.lt));
-    if ((def.id === 'obelisk' || def.id === 'sovereign' || Math.random() < (src === 'realm' ? 0.2 : 0.35) * Math.min(mult, 1.5)) && UNIQUE_BY_SRC[src]) out.push(rollUnique(src, def.lt));
+    if (def.scpU) { if (def.scpU.length && Math.random() < 0.45 * Math.min(mult, 1.5)) { const r = rollRarity(def.lt, 0), id = `u:${pick(def.scpU)}`; out.push(r ? `${id}@${r}:${ri(1, 999999)}` : id); } } // an anomaly drops its own item
+    else if ((def.id === 'obelisk' || def.id === 'sovereign' || Math.random() < (src === 'realm' ? 0.2 : 0.35) * Math.min(mult, 1.5)) && UNIQUE_BY_SRC[src]) out.push(rollUnique(src, def.lt));
   } else {
-    if (Math.random() < (0.035 + def.lt * 0.008) * mult) out.push(rollEquip(def.lt));
-    if (Math.random() < 0.03 * mult * pots) out.push(pick(['c:hp', 'c:mp']));
-    if (def.lt >= 3 && Math.random() < 0.005 * mult) out.push(`p:${pick(STATS)}`);
+    if (Math.random() < (0.05 + def.lt * 0.008 + (def.lt <= 2 ? 0.04 : 0)) * mult) out.push(rollEquip(def.lt)); // early monsters drop gear more often
+    if (Math.random() < 0.04 * mult * pots) out.push(pick(['c:hp', 'c:mp']));
+    if (def.lt >= 2 && Math.random() < 0.006 * mult) out.push(`p:${pick(STATS)}`);
     if (def.lt >= 2 && Math.random() < 0.002 * mult) out.push(`egg:${eggTier(def.lt)}`);
     if (def.lt >= 4 && UNIQUE_BY_SRC[src] && Math.random() < (src === 'realm' ? 0.002 : 0.006) * mult) out.push(rollUnique(src, def.lt));
   }
@@ -439,9 +448,10 @@ export class Game {
     if (this.area?.type === 'realm' && type !== 'realm') { if (type === 'dungeon' && id === 'keep') this.closeRealm(); else this.stashRealm(); }
     this.clearPools(); this.dropChunks(); this.corpses = []; this.mlLeave?.(type); this.decoy = null; this.clsReset(); if (this.pet) { this.pet.trail = []; this.pet.hunt = null; this.pet.fury = 0; } this.zones = []; this.teles = []; this.qchests = []; this.pendingAdds = []; this.finale = 0; this.overlay = null; this.bags = []; this.portals = []; this.bossQueue = []; this.panel = null; this.beacons = []; this.regions = []; this.traps = []; this.hazards = []; this.marks = []; this.hazardSrc = null; this.closing = 0; this.qTarget = null; this.banner = null;
     const back = type === 'realm' && this.stash;
-    if (type === 'nexus') this.area = makeNexus(); else if (type === 'realm') this.area = back ? this.stash.area : makeRealm(); else this.area = DUNGEONS[id].layout === 'prayer' ? makePrayerHall(id) : DUNGEONS[id].layout === 'duel' ? makeDuelHall(id) : DUNGEONS[id].layout === 'putty' ? makePuttyCave(id) : DUNGEONS[id].layout === 'trench' ? makeTrench(id) : DUNGEONS[id].layout === 'village' ? makeVillage(id) : DUNGEONS[id].layout === 'maze' ? makeForestMaze(id) : DUNGEONS[id].layout === 'cave' ? makePirateCave(id) : makeDungeon(id);
+    if (type === 'nexus') this.area = makeNexus(); else if (type === 'realm') this.area = back ? this.stash.area : makeRealm(); else this.area = DUNGEONS[id].layout === 'prayer' ? makePrayerHall(id) : DUNGEONS[id].layout === 'duel' ? makeDuelHall(id) : DUNGEONS[id].layout === 'putty' ? makePuttyCave(id) : DUNGEONS[id].layout === 'trench' ? makeTrench(id) : DUNGEONS[id].layout === 'scp' ? makeSite(id) : DUNGEONS[id].layout === 'village' ? makeVillage(id) : DUNGEONS[id].layout === 'maze' ? makeForestMaze(id) : DUNGEONS[id].layout === 'cave' ? makePirateCave(id) : makeDungeon(id);
     this.mod = type === 'dungeon' ? mod || null : null;
     const a = this.area; p.x = a.spawn.x; p.y = a.spawn.y;
+    if (type === 'realm') p.st.invuln = Math.max(p.st.invuln, 2); // a moment of safety when you arrive, so nothing sitting on the spawn pops you
     if (type === 'nexus') { const S = this.stats(); p.hp = p.hp > 0 ? Math.min(p.hp, S.hp) : S.hp; p.mp = p.mp >= 0 ? Math.min(p.mp, S.mp) : S.mp; this.usedPhoenix = false; this.usedMantle = false; this.refreshNexus(); }
     if (type === 'realm') { if (back) this.restoreRealm(ret); else { this.cleared = new Map(); this.score = 0; this.fairT = rand(70, 140); this.populateRealm(); this.evT = rand(40, 70); } }
     if (type === 'dungeon') this.populateDungeon();
@@ -479,6 +489,8 @@ export class Game {
     const z = this.area.type === 'realm' && this.safeAt(x, y);
     if (z) { const an = Math.atan2(y - z.y, x - z.x) || rand(0, 6.283); for (let k = 0; k < 12; k++) { const a2 = an + k * 0.52, nx = z.x + Math.cos(a2) * (z.r + 2), ny = z.y + Math.sin(a2) * (z.r + 2); if (!this.solid(nx, ny) && this.tileAt(nx, ny) !== 2) { x = nx; y = ny; break; } } }
     e.id = id; e.def = def; e.x = x; e.y = y; const M = this.md(), hm = isBoss(def) ? M.bossHp : M.minHp; e.hp = e.max = Math.round(def.hp * hm); e.cd.length = 0; for (let i = 0; i < def.shoot.length; i++) e.cd.push(rand(0.5, 2));
+    for (const k in e) if (k.charCodeAt(0) === 95) delete e[k]; // pooled: drop timers a previous monster's brain kept (_name)
+    e.noFinish = false; e.locks = 0; e.skel = 0; e.plague = 0; e.moonT = 0; e.em = null; e.lost = 0; e.collared = false; e.t2 = 0; e.pull = 0; e.rain = 0; e.dash = null; e.swing = null; e.feather = 0; e.doorT = 0; e.abroken = 0; e.guard = undefined; e.mom = undefined;
     e.age = 0; e.atkT = 0; e.lag = undefined; e.px0 = undefined; e.py0 = undefined; e.mvT = 0;
     e.stun = 0; e.flash = 0; e.aggro = false; e.t = rand(0, 5); e.dir = Math.random() < 0.5 ? 1 : -1; e.wa = rand(0, 6.28); e.state = 'approach'; e.st = 0; e.spiral = 0; e.hitCd = 0; e.dead = false;
     for (let i = 0; i < ENEMY_EXTRA.length; i++) e[ENEMY_EXTRA[i]] = undefined;
@@ -520,6 +532,7 @@ export class Game {
     if (DUNGEONS[this.area.id].layout === 'duel') { this.dlPopulate(); return; }
     if (DUNGEONS[this.area.id].layout === 'putty') { this.pzPopulate(); return; }
     if (DUNGEONS[this.area.id].layout === 'trench') { this.tzPopulate(); return; }
+    if (DUNGEONS[this.area.id].layout === 'scp') { this.scPopulate(); return; }
     const a = this.area, D = DUNGEONS[a.id], last = a.rooms.length - 1; a.decor = []; a.enc = [];
     const kIdx = D.keeper ? [Math.max(1, Math.round(last / 3)), Math.min(last - 1, Math.max(2, Math.round((2 * last) / 3)))] : [];
     const dress = (r, traps = ri(1, 2)) => {
@@ -552,7 +565,7 @@ export class Game {
     if (D.heavy) for (let k = 0; k < D.heavy.n; k++) { // heavy monsters (Big Squirrels) in random middle rooms
       const r = pick([...a.rooms.slice(1, last), ...B]); if (!r) break; const m = this.spawnEnemy(D.heavy.id, r.cx + rand(-1, 1), r.cy + rand(-1, 1)); m.x = r.cx + rand(-1, 1); m.y = r.cy + rand(-1, 1); m.home = { x: r.cx, y: r.cy };
     }
-    if (D.layout) this.decorate(a, D);
+    if (D.layout) this.decorate(a, D); else dressDungeon(a, a.id, rand, ri, pick); // themed fixtures and props (dressing.js)
     if (D.mini) { // a mini-boss waits in one random room (never the spawn or the boss room)
       const r = pick([...a.rooms.slice(1, last), ...B].filter((q) => q.w >= 7 && q.h >= 7)) || a.rooms[Math.max(1, last - 1)];
       const m = this.spawnEnemy(D.mini, r.cx, r.cy); m.home = { x: r.cx, y: r.cy }; m.lair = r; a.miniRoom = r;
@@ -887,8 +900,8 @@ export class Game {
       this.say(`${def.name} has fallen!`, '#ffd34d');
       const d = BOSS_PORTAL[def.id];
       if (d) this.openDungeonPortal(e.x + 1.5, e.y, d);
-      else if (this.area.type === 'dungeon' && !def.noFinish) this.portals.push({ x: e.x + 1.5, y: e.y, kind: 'nexus', t: 999 });
-      if (this.area.type === 'dungeon' && !def.noFinish) this.dungeonDone();
+      else if (this.area.type === 'dungeon' && !def.noFinish && !e.noFinish) this.portals.push({ x: e.x + 1.5, y: e.y, kind: 'nexus', t: 999 });
+      if (this.area.type === 'dungeon' && !def.noFinish && !e.noFinish) this.dungeonDone();
       if (this.area.type === 'realm') { if (!e.region && !def.noRespawn) this.bossQueue.push({ id: def.id, t: 150, rid: e.rid }); }
     } else if (def.portal) {
       this.openDungeonPortal(e.x, e.y, def.portal); this.say(`The ${def.name} opens a portal to the ${DUNGEONS[def.portal].name}!`, DUNGEONS[def.portal].color);
@@ -1016,7 +1029,7 @@ export class Game {
     return true;
   }
   update(dt) {
-    if (this.dead) return; dt = Math.min(Math.max(dt, 0), 0.05); if (this.area.type === 'dungeon') this.updateEncounters(dt); this.t += dt; this.lookOff += ((this.lookUp ? innerHeight * 0.2 : 0) - this.lookOff) * Math.min(1, dt * 8); if (this.shake > 0) this.shake -= dt; if (this.flash > 0) this.flash -= dt;
+    if (this.dead) return; dt = Math.min(Math.max(dt, 0), 0.05); if (this.area.type === 'dungeon') this.updateEncounters(dt); this.t += dt; this.lookOff += ((this.lookUp || this.area.scp ? innerHeight * 0.2 : 0) - this.lookOff) * Math.min(1, dt * 8); if (this.shake > 0) this.shake -= dt; if (this.flash > 0) this.flash -= dt;
     this.sparkT = (this.sparkT || 0) - dt; if (this.sparkT <= 0) { this.sparkT = 0.12; for (const b of this.bags) if (b.unique && Math.abs(b.x - this.p.x) < 20 && Math.abs(b.y - this.p.y) < 14) this.addFx(b.x + rand(-0.4, 0.4), b.y + rand(-0.3, 0.1), rand(-0.2, 0.2), -rand(1.2, 2.2), rand(0.6, 1), Math.random() < 0.5 ? '#ffffff' : '#ffe9a8', rand(2, 4)); }
     this.dyn.def = 0; this.dyn.atk = 0; this.dyn.dmg = 1; this.dyn.rate = 1; this.dyn.spd = 1; this.dyn.mp = 1; for (const k in this.pb) if (this.pb[k] > 0) this.pb[k] -= dt;
     this.hook('tick', dt); this.clsTick(dt); this.trTick(dt); this.updateZones(dt); this.mlTick(dt); this.prTick(dt); this.dlTick(dt);
@@ -1030,7 +1043,7 @@ export class Game {
       const l = Math.hypot(mx, my), sp = (4 + 5.6 * (s.spd / 75)) * (st.speedy > 0 ? 1.5 : 1) * (st.slowed > 0 ? 0.5 : 1) * this.dyn.spd * (this.tileAt(p.x, p.y) === 5 ? ROAD_SPEED : this.tileAt(p.x, p.y) === 2 ? WATER_SPEED : 1) * (this.focus ? HELL.focus : 1) * this.pzSpeed() * this.tzSpeed(), c = Math.cos(this.cam), sn = Math.sin(this.cam);
       const wx = (mx * c + my * sn) / l, wy = (-mx * sn + my * c) / l; this.moveBody(p, wx * sp * dt, wy * sp * dt, 0.3); p.vel = sp;
     } else p.vel = 0;
-    this.pzTick(dt); this.tzTick(dt); this.domTick(dt); this.gosTick(dt);
+    this.pzTick(dt); this.tzTick(dt); this.domTick(dt); this.gosTick(dt); this.scTick(dt); this.scFxTick(dt);
     for (let i = 0; i < this.stKeys.length; i++) { const k = this.stKeys[i]; if (st[k] > 0) st[k] -= dt; }
     if (st.bleeding > 0) p.hp = Math.max(1, p.hp - 6 * dt);
     else if (st.sick <= 0) p.hp = Math.min(s.hp, p.hp + (1 + 0.24 * (s.vit + (this.vitBoost || 0))) * dt * (st.healing > 0 ? 3 : 1) * (st.incombat > 0 ? 0.5 : 1) * this.md().heal);
@@ -1132,7 +1145,7 @@ export class Game {
     if (e.dash && this.dashTick(e, dt)) return;
     let sees = p.st.invis > 0 ? d < 2.5 : d < (def.boss ? 15 : def.range + 1);
     if (e.lair && p === this.p) { const L = e.lair; sees = (p.x > L.x + 0.5 && p.x < L.x + L.w - 0.5 && p.y > L.y + 0.5 && p.y < L.y + L.h - 0.5) || d < 7; } // bosses wake when you enter their room or come close
-    if (sees) e.aggro = true; else if (d > 24 && !e.lair) e.aggro = false;
+    if (sees) { e.aggro = true; e.lost = 0; } else if (e.aggro && !e.lair) { e.lost = (e.lost || 0) + dt; if (d > 24 || (e.lost > 2.5 && d > (def.boss ? 18 : Math.max(12, def.range + 4)))) e.aggro = false; } // out of sight long enough and far enough: it gives up the chase
     let vx = 0, vy = 0, sp = def.spd * (e.slow > 0 ? 0.5 : 1);
     if (!e.aggro) { if (def.ai !== 'turret') { vx = Math.cos(e.wa) * 0.4; vy = Math.sin(e.wa) * 0.4; if (Math.random() < dt * 0.5) e.wa = rand(0, 6.28); } }
     else switch (e.ai || def.ai) {
@@ -1584,6 +1597,7 @@ export class Game {
       const tx = cx * CH + i, ty = cy * CH + j; if (tx < 0 || ty < 0 || tx >= a.W || ty >= a.H) continue;
       const idx = ty * a.W + tx, t = a.tiles[idx], v = (tx * 7 + ty * 13) % 4, px = i * TS, py = j * TS;
       if (a.village) { this.mlTile(x, a, idx, t, v, px, py, tx, ty, water); continue; }
+      if (a.scp) { x.drawImage(this.scTile(t !== 0, tx, ty, v, ty + 1 < a.H && a.tiles[idx + a.W] === 0, TS), px, py); continue; } // the containment chamber's lab tiles
       if (a.trench) { x.drawImage(this.tzTile(t !== 0, ty, v, ty + 1 < a.H && a.tiles[idx + a.W] === 0, TS), px, py); continue; } // the Hadal Trench's depth-zone tiles
       if (a.type === 'realm') { if (t === 6) { x.drawImage(this.mlStone(v), px, py); continue; } if (t === 7 || t === 8) { x.drawImage(spTile(a.spStyle?.[idx] || 1, t === 8, v, TS), px, py); continue; } /* set-piece houses */ if (t === 2) { water.push(tx, ty); continue; } if (t === 4) { x.drawImage(plazaSprite(a.reg ? this.regions[a.reg[idx]]?.id : null, v), px, py); continue; }
         if (t === 5) { const rd = (k) => k === 4 || k === 5, e = (ty > 0 && !rd(a.tiles[idx - a.W]) ? 1 : 0) | (ty < a.H - 1 && !rd(a.tiles[idx + a.W]) ? 2 : 0) | (tx > 0 && !rd(a.tiles[idx - 1]) ? 4 : 0) | (tx < a.W - 1 && !rd(a.tiles[idx + 1]) ? 8 : 0); x.drawImage(roadSprite(v, e), px, py); continue; }
@@ -1591,12 +1605,12 @@ export class Game {
         if (rg) x.drawImage(regionGround(rg.id, v), px, py); // obstacles (t 3) are drawn upright each frame, see render
         else { const z = a.zone[idx]; x.drawImage(groundSprite(ZONE_GROUND[z], v), px, py); } }
       else if (t === 2) water.push(tx, ty);
-      else if (t === 0) { const f = a.ft ? a.ft[idx] : 0; x.drawImage(f === 3 ? plankSprite(v) : floorSprite(f ? CAVE_FLOOR[f] : a.theme.floor, v), px, py); if (ty > 0 && a.tiles[idx - a.W] === 1) { x.fillStyle = 'rgba(0,0,0,.34)'; x.fillRect(px, py, TS, 9); x.fillStyle = 'rgba(0,0,0,.16)'; x.fillRect(px, py + 9, TS, 9); } }
+      else if (t === 0) { const f = a.ft ? a.ft[idx] : 0; x.drawImage(f === 3 ? plankSprite(v) : (!a.ft && a.type === 'dungeon' && dgFloor(a.id, a.theme.floor, tx, ty, v, TS)) || floorSprite(f ? CAVE_FLOOR[f] : a.theme.floor, v), px, py); if (ty > 0 && a.tiles[idx - a.W] === 1) { x.fillStyle = 'rgba(0,0,0,.34)'; x.fillRect(px, py, TS, 9); x.fillStyle = 'rgba(0,0,0,.16)'; x.fillRect(px, py + 9, TS, 9); } }
       else if (a.ft && a.ft[idx] === 3) x.drawImage(plankSprite(v), px, py); // the mast stands on the deck
       else if (a.ft && a.ft[idx] === 5) x.drawImage(floorSprite(CAVE_FLOOR[5], v), px, py); // a lone tree stands on grass (drawn as decor)
       else if (a.putty) x.drawImage(this.pzRock(v, ty + 1 < a.H && a.tiles[idx + a.W] === 0, TS), px, py); // the cave's walls are clay and chert, not masonry
       else if (a.id && DUNGEONS[a.id]?.layout === 'maze') x.drawImage(hedgeSprite(v, ty + 1 < a.H && a.tiles[idx + a.W] === 0), px, py);
-      else x.drawImage(wallSprite(a.theme.wall, v, ty + 1 < a.H && a.tiles[idx + a.W] === 0), px, py);
+      else x.drawImage((a.type === 'dungeon' && !a.ft && dgWall(a.id, a.theme.wall, v, ty + 1 < a.H && a.tiles[idx + a.W] === 0, TS, tx, ty)) || wallSprite(a.theme.wall, v, ty + 1 < a.H && a.tiles[idx + a.W] === 0), px, py);
     }
     // tiles you cannot walk through are shaded a little darker, so blocked ground reads the same everywhere
     x.fillStyle = 'rgba(8,6,14,.26)'; for (let j = 0; j < CH; j++) for (let i = 0; i < CH; i++) { const tx = cx * CH + i, ty = cy * CH + j; if (tx < 0 || ty < 0 || tx >= a.W || ty >= a.H) continue; const t = a.tiles[ty * a.W + tx]; if (t === 1 || t === 8 || (t === 3 && a.type !== 'realm')) x.fillRect(i * TS, j * TS, TS, TS); }
@@ -1860,7 +1874,7 @@ export class Game {
     }
     this.stageDraw(ctx, ox, oy);
     if (this.area.putty) { const r0 = Math.hypot(W, H) / 2 / zoom / TS + 2; this.pzFloor(ctx, ox, oy, TS, Math.floor(p.x - r0), Math.floor(p.y - r0), Math.ceil(p.x + r0), Math.ceil(p.y + r0)); }
-    this.tzDraw(ctx, at, ox, oy, TS); this.domDraw(ctx, at, ox, oy, TS, 'floor');
+    this.tzDraw(ctx, at, ox, oy, TS); this.scDraw(ctx, ox, oy, TS); this.domDraw(ctx, at, ox, oy, TS, 'floor');
     const dfar = Math.hypot(W, H) / 2 + 100; if (a.type === 'realm') for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) { // trees and boulders stand upright like other objects; only floors and walls turn with the camera
       const i = ty * a.W + tx; if (a.tiles[i] !== 3) continue; const rg = a.reg && this.regions[a.reg[i]], v = (tx * 7 + ty * 13) % 4, spr = darkObstacle(rg ? regionObstacle(rg.id, v) : obstacleSprite(a.zone[i], v));
       at(tx + 0.5, ty + 0.5, () => ctx.drawImage(spr, -TS / 2, -TS / 2, TS, TS)); }
@@ -1973,12 +1987,19 @@ export class Game {
         ctx.fillStyle = nut ? '#6a4424' : '#34343c'; ctx.beginPath(); ctx.arc(sx, sy, r, 0, 6.28); ctx.fill(); ctx.fillStyle = nut ? '#a8794a' : '#8a8a96'; ctx.beginPath(); ctx.arc(sx - r * 0.35, sy - r * 0.35, r * 0.35, 0, 6.28); ctx.fill();
         if (!nut && b.sz >= 2) { ctx.strokeStyle = 'rgba(255,120,60,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx, sy, r + 3, 0, 6.28); ctx.stroke(); ctx.lineWidth = 1; } continue;
       }
+      if (b.look === 'bar' || b.look === 'key' || b.look === 'shard') { // SCP looks: a redaction bar, a spinning rusty key, a red ice shard
+        ctx.save(); ctx.translate(sx, sy);
+        if (b.look === 'bar') { ctx.rotate(Math.atan2(b.vy, b.vx)); ctx.fillStyle = '#e8e8e8'; ctx.fillRect(-12, -5, 24, 10); ctx.fillStyle = '#050505'; ctx.fillRect(-11, -4, 22, 8); }
+        else if (b.look === 'key') { ctx.rotate(T * 10); ctx.strokeStyle = '#1a1008'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(-4, 0, 4, 0, 6.28); ctx.moveTo(0, 0); ctx.lineTo(9, 0); ctx.stroke(); ctx.strokeStyle = b.col; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(-4, 0, 4, 0, 6.28); ctx.moveTo(0, 0); ctx.lineTo(9, 0); ctx.lineTo(9, 4); ctx.moveTo(6, 0); ctx.lineTo(6, 3); ctx.stroke(); }
+        else { ctx.rotate(Math.atan2(b.vy, b.vx)); ctx.fillStyle = '#3a0008'; ctx.beginPath(); ctx.moveTo(11, 0); ctx.lineTo(0, -6); ctx.lineTo(-9, 0); ctx.lineTo(0, 6); ctx.fill(); ctx.fillStyle = b.col; ctx.beginPath(); ctx.moveTo(9, 0); ctx.lineTo(0, -4); ctx.lineTo(-7, 0); ctx.lineTo(0, 4); ctx.fill(); ctx.fillStyle = '#ffd0d8'; ctx.fillRect(-1, -1, 4, 2); }
+        ctx.restore(); ctx.lineWidth = 1; continue;
+      }
       if (b.look === 'cutlass') { // a spinning curved blade
         ctx.save(); ctx.translate(sx, sy); ctx.rotate(T * 14); ctx.strokeStyle = '#1a1020'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(0, 0, 7, -0.4, 2.4); ctx.stroke(); ctx.strokeStyle = '#e8eef8'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, 7, -0.4, 2.4); ctx.stroke(); ctx.fillStyle = '#ffd34d'; ctx.fillRect(-2, -9, 4, 4); ctx.restore(); ctx.lineWidth = 1; continue;
       }
       ctx.fillStyle = b.ap ? '#fff' : '#10060a'; ctx.beginPath(); ctx.arc(sx, sy, 8, 0, 6.28); ctx.fill(); ctx.fillStyle = b.col; ctx.beginPath(); ctx.arc(sx, sy, 6, 0, 6.28); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillRect(sx - 1, sy - 2, 3, 3);
     }
-    this.mlDraw(ctx, at, ox, oy, 'top'); this.pzDark(ctx, ox, oy, TS, W / zoom, H / zoom); this.tzDark(ctx, ox, oy, TS, W / zoom, H / zoom); this.domDraw(ctx, at, ox, oy, TS, 'top'); this.gosDraw(ctx, ox, oy, TS);
+    this.mlDraw(ctx, at, ox, oy, 'top'); this.pzDark(ctx, ox, oy, TS, W / zoom, H / zoom); this.tzDark(ctx, ox, oy, TS, W / zoom, H / zoom); this.domDraw(ctx, at, ox, oy, TS, 'top'); this.gosDraw(ctx, ox, oy, TS); this.scFxDraw(ctx, ox, oy, TS);
     ctx.globalCompositeOperation = 'lighter'; for (const f of this.fx) { ctx.globalAlpha = Math.min(1, f.life * 2.5); ctx.fillStyle = f.col; ctx.fillRect(f.x * TS + ox, f.y * TS + oy, f.size, f.size); } ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
     ctx.font = '600 15px "Pixelify Sans", monospace'; ctx.textAlign = 'center';
     { // the true hitbox: a small red dot (radius 0.2 tiles counting the bullet), always drawn on top of everything
@@ -1994,7 +2015,7 @@ export class Game {
       at(b.x, b.y, () => its.forEach((id, i) => { const x = (i - (its.length - 1) / 2) * 30; ctx.fillStyle = 'rgba(0,0,0,.75)'; ctx.fillRect(x - 14, -50, 28, 28); ctx.strokeStyle = TIER_COLORS[item(id).tier ?? 3]; ctx.strokeRect(x - 14, -50, 28, 28); ctx.drawImage(itemIconCanvas(id), x - 12, -48, 24, 24); const rr = item(id).rarity; if (rr) { ctx.fillStyle = RARITY[rr].color; for (let q = 0; q < rr; q++) ctx.fillRect(x + 9 - q * 4, -27, 3, 3); } }));
     }
     ctx.restore();
-    this.dlHud(ctx, W, H); this.tzHud(ctx, W); this.domHud(ctx, W, H);
+    this.dlHud(ctx, W, H); this.tzHud(ctx, W); this.domHud(ctx, W, H); this.scHud(ctx, W, H);
     if (p.hurt > 0) { ctx.fillStyle = `rgba(255,30,30,${Math.min(0.26, p.hurt)})`; ctx.fillRect(0, 0, W, H); }
     if (this.flash > 0) { ctx.fillStyle = `rgba(255,248,220,${Math.min(0.4, this.flash)})`; ctx.fillRect(0, 0, W, H); }
     for (const b of this.bags) { // edge-of-screen pointer to any unique bag out of view
@@ -2106,8 +2127,12 @@ installPutty(Game, { glowSprite });
 installTrench(Game, { glowSprite });
 installDomain(Game);
 installGospel(Game);
+installSite(Game);
+installScpFx(Game);
 puttyBehaviours(ENEMIES, { bullet: (g, x, y, a, spd, dmg, o) => g.bullet(x, y, a, spd, dmg, { life: 4, ...o }), toP: (g, e) => Math.atan2(g.p.y - e.y, g.p.x - e.x) });
 trenchBehaviours(ENEMIES, { bullet: (g, x, y, a, spd, dmg, o) => g.bullet(x, y, a, spd, dmg, { life: 4, ...o }), toP: (g, e) => Math.atan2(g.p.y - e.y, g.p.x - e.x) });
+scpBehaviours(ENEMIES, { bullet: (g, x, y, a, spd, dmg, o) => g.bullet(x, y, a, spd, dmg, { life: 4, ...o }), toP: (g, e) => Math.atan2(g.p.y - e.y, g.p.x - e.x) });
+for (const id of [...SCP_POOL, 'sitedrone']) { const def = ENEMIES[id]; Object.defineProperty(def, '_spr', { get: () => (def.__s0 ||= scpArt(id, 0)), set() {}, configurable: true }); Object.defineProperty(def, '_spr1', { get: () => (def.__s1 ||= scpArt(id, 1)), set() {}, configurable: true }); }
 for (const id of ['lanternmaw', 'bathysquid', 'abyssrift']) { const def = ENEMIES[id]; Object.defineProperty(def, '_spr', { get: () => (def.__s0 ||= trenchArt(id, 0)), set() {}, configurable: true }); Object.defineProperty(def, '_spr1', { get: () => (def.__s1 ||= trenchArt(id, 1)), set() {}, configurable: true }); }
 for (const id of ['claymaw', 'sinkhole']) { const def = ENEMIES[id]; Object.defineProperty(def, '_spr', { get: () => (def.__s0 ||= puttyArt(id, 0)), set() {}, configurable: true }); Object.defineProperty(def, '_spr1', { get: () => (def.__s1 ||= puttyArt(id, 1)), set() {}, configurable: true }); }
 installDuel(Game, { TS, rollKind, rollRarity, rollUnique, hasUniques: (s) => !!UNIQUE_BY_SRC[s] });

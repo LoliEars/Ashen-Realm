@@ -760,3 +760,27 @@ Projectiles, particles, floating text and enemies are pooled (free lists, in-pla
 ## The Gospel
 - **The Gospel** (priest tome, Abyss of Echoes; Source: Re: Zero). Casting still heals as a normal tome, and also sends out shadow hands: dark arms with a glowing magenta edge burst from behind you, stretch toward your cursor, grab the foes there, hold on and pull back. Code in `src/game/gospel.js`.
 - Everything scales with WIS: number of hands (6 base), how far they reach (9 tiles), the grab area (2.5 tiles), damage per hand (110, also ATT) and how long they hold a foe (0.6s; bosses are not held).
+
+## Secure Contain Protect (and two fixes)
+- **Enemies give up the chase**: a monster that loses sight of you for 2.5s while you are far enough away (12+ tiles, or 18 for bosses) stops following you.
+- **Arrival safety**: entering the realm (including coming back from a dungeon) makes you Invulnerable for 2s, so nothing camping the spawn can pop you.
+- **Secure Contain Protect** (`src/game/scp.js`), inspired by the SCP Foundation wiki (scp-wiki.wikidot.com, CC BY-SA 3.0; the art, patterns and items here are this game's own takes). You arrive in a containment chamber facing three sealed cells: one ahead, one on each side (the camera looks ahead here so they stay in view). A siren sounds, a cell's blast doors slide open and an anomaly walks out; kill it and the siren sounds again for the next cell. Three per run, picked at random from SCP-000 to SCP-010; the exit opens after the third.
+  - SCP-000 [REDACTED]: fans of black bars, walls of bars sweeping the room with one gap, and it vanishes and reappears beside you.
+  - SCP-001 The Gate Guardian: flaming-sword sweeps, pillars of light, spirals of feathers.
+  - SCP-002 The "Living" Room: inhales you toward it, spits its furniture, grows flesh.
+  - SCP-003 Biological Motherboard: circuit-line volleys, data pulses, heat vents when it overclocks.
+  - SCP-004 The 12 Rusting Keys and the Door: spiralling keys; when the door opens under you, you come out somewhere else.
+  - SCP-005 Skeleton Key: rings of locks that close in on you, and charges across the room.
+  - SCP-006 Fountain of Youth: heals while you keep away; water rings and geysers.
+  - SCP-007 Abdominal Planet: orbiting moons, storm cells, slowing rain.
+  - SCP-008 Zombie Plague: sickening spray, spit rings, the infected keep coming.
+  - SCP-009 Red Ice: alternates a freezing phase (shards) and a boiling phase (pools).
+  - SCP-010 Collars of Control: shielded by three collared thralls; break them to hurt it before it collars more.
+- **Each anomaly drops its own item** (45% chance; Source: SCP Foundation): [DATA EXPUNGED] ring (bars and stuns a foe every 10th hit), Gatekeeper's Flame sword (burning hits, a flame arc every 4th swing), Living Upholstery robe (kills become flesh furniture turrets), Wetware Coprocessor ring (rate of fire climbs with hits, then overheats in a burst), The Thirteenth Key dagger (the 12th hit on a foe unlocks a big burst), Skeleton Key prism (blink through walls, landing breaks armour), Spring-Soaked Garb (stand still: a healing, cleansing spring), Pocket World orb (a tiny planet that pulls foes in, with moons and storms), Patient Zero Canister (infected foes rise as zombie allies), Red Ice Bow (hits leave red ice that slows, then shatters), Collar Remote mace (collared foes shoot their allies, then the collar blows).
+- **Breached Site** set piece in the Ogre Bluffs, Goblin Warrens and Gorgon's Reach: a lab outpost guarded by a Containment Drone (alarm rings, laser strikes); killing it opens the portal.
+- Enemy objects are pooled: spawning now clears timers a previous monster's brain left behind.
+
+## Early loot and dungeon dressing
+- **Early drops**: low-tier monsters drop gear about twice as often (tier 0-2 monsters: 9-10% instead of 4%), early drops lean a tier higher, half of weapon, ability and armor drops now suit your class (was a third, armor never), potions drop a bit more and stat potions start from tier 2 monsters.
+- **Dungeon dressing** (`src/game/dressing.js`) for the standard dungeons: each has its own floor pattern (flagstones, honeycomb, wet tiles, riveted plates with lava seams, mud, cobbles, moss, marble checker, ice, herringbone, void runes), its own wall faces (skull niches, wax comb, dripping stone, glowing iron, mossy brick, barred windows, roots, pale blocks, ice blocks, red brick, rune-cut obsidian), fixtures on the walls (sconces, banners, chains, cobwebs, drips, vines, icicles, runes) and props on the floors (coffins, graves, candles, honeycomb, amber, puddles, anvils, embers, reeds, cages, straw, glowing mushrooms, statues, rugs, candelabras, armor stands, snowdrifts, ice and void crystals, rune circles, tentacles...). All purely visual.
+- **Room shapes**: two new room shapes (diamond, and a ring of columns), and square/octagon rooms get buttresses along their walls so they are less boxy.
