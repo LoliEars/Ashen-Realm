@@ -210,7 +210,7 @@ export function item(id) {
     it = { ...base, id, name: U.name, fx: U.fx, desc: U.desc, tpl: U.tpl, unique: true, tier: 6, score: 5, color: U.color || base.color, src: U.src };
     if (base.kind === 'weapon') it.dmg = base.dmg.map((v) => Math.round(v * 1.12));
     if (U.bonus) it.bonus = U.bonus;
-    if (U.mp != null) it.mp = U.mp; if (U.cd) it.cd = U.cd; if (U.ubonus) it.ubonus = U.ubonus; if (U.wstats) Object.assign(it, U.wstats);
+    if (U.mp != null) it.mp = U.mp; if (U.cd) it.cd = U.cd; if (U.ubonus) it.ubonus = U.ubonus; if (U.source) it.source = U.source; if (U.wstats) Object.assign(it, U.wstats);
     if (U.derive) it.derive = U.derive; if (U.fishing) it.fishing = U.fishing; if (U.spirit) it.spirit = U.spirit; if (U.icon) it.icon = U.icon;
   } else if (k === 'w') {
     const t = +b, w = WT[a];
@@ -427,12 +427,26 @@ export const UNIQUES = {
   surgering:   { base: 'g:atk:4',    name: 'Ring of Surge',    fx: 'surge',   desc: 'Kills restore health and mana.' },
   reaverband:  { base: 'g:dex:5',    name: 'Reaver Band',      fx: 'glass',   bonus: { atk: 6, dex: 12, def: -4 }, desc: 'A glass cannon: more power, less armor.' },
   /* user-designed uniques */
-  commandcornea: { base: 'a:orb:5', name: 'Command Cornea', color: '#9ad86a', mp: 200, cd: 1, ubonus: { def: 5, wis: 10 }, src: 'gloam', desc: '' },
-  vigor: { base: 'w:staff:6', name: 'Vigor', color: '#ff9a5a', src: 'fair', desc: '', wstats: { dmg: [80, 100], shots: 1, spread: 0, spd: 21, range: 7, pierce: 1, rate: 1.05, shape: 'orb' } },
-  blasphemousseal: { base: 'a:seal:5', name: 'Seal of Blasphemous Prayer', color: '#e8e0ff', mp: 120, cd: 5, ubonus: { spd: 4 }, src: 'abyss', desc: '' },
-  eyering: { base: 'g:hp:5', name: 'E.Y.E.', color: '#c87aff', bonus: { hp: 75, mp: 75, vit: 6, def: 6 }, src: 'sanctum', desc: '' },
-  cursedfinger: { base: 'a:scepter:5', name: "Sukuna's Finger", color: '#ff3a3a', mp: 150, cd: 14, src: 'crypt', desc: '' },
-  twilightgem: { base: 'g:mp:5', name: 'Twilight Gemstone', color: '#b89aff', bonus: { mp: 110, def: 8, spd: 5, wis: 5 }, src: 'gloam', desc: '' },
+  commandcornea: { base: 'a:orb:5', name: 'Command Cornea', color: '#9ad86a', mp: 200, cd: 1, ubonus: { def: 5, wis: 10 }, src: 'gloam', source: 'Realm of the Mad God', desc: '' },
+  vigor: { base: 'w:staff:6', name: 'Vigor', color: '#ff9a5a', src: 'fair', source: 'Realm of the Mad God', desc: '', wstats: { dmg: [80, 100], shots: 1, spread: 0, spd: 21, range: 7, pierce: 1, rate: 1.05, shape: 'orb' } },
+  blasphemousseal: { base: 'a:seal:5', name: 'Seal of Blasphemous Prayer', color: '#e8e0ff', mp: 120, cd: 5, ubonus: { spd: 4 }, src: 'abyss', source: 'Realm of the Mad God', desc: '' },
+  eyering: { base: 'g:hp:5', name: 'E.Y.E.', color: '#c87aff', bonus: { hp: 75, mp: 75, vit: 6, def: 6 }, src: 'sanctum', source: 'Realm of the Mad God', desc: '' },
+  cursedfinger: { base: 'a:scepter:5', name: "Sukuna's Finger", color: '#ff3a3a', mp: 150, cd: 14, src: 'crypt', source: 'Jujutsu Kaisen', desc: '' },
+  /* Secure Contain Protect: each anomaly drops its own (scp: which one) */
+  scpbar: { base: 'g:dex:5', name: '[DATA EXPUNGED]', color: '#e8e8e8', bonus: { dex: 6, att: 4, spd: 4 }, src: 'scp', scp: 'scp000', source: 'SCP Foundation', desc: '' },
+  gateflame: { base: 'w:sword:6', name: "Gatekeeper's Flame", color: '#ff8a2a', src: 'scp', scp: 'scp001', source: 'SCP Foundation', desc: '' },
+  livingrobe: { base: 'r:robe:6', name: 'Living Upholstery', color: '#d87a7a', src: 'scp', scp: 'scp002', source: 'SCP Foundation', desc: '' },
+  wetware: { base: 'g:dex:5', name: 'Wetware Coprocessor', color: '#6aff9a', bonus: { dex: 5, wis: 4, mp: 40 }, src: 'scp', scp: 'scp003', source: 'SCP Foundation', desc: '' },
+  rustkey: { base: 'w:dagger:6', name: 'The Thirteenth Key', color: '#c88a4a', src: 'scp', scp: 'scp004', source: 'SCP Foundation', desc: '' },
+  skeletonkey: { base: 'a:prism:5', name: 'Skeleton Key', color: '#e8d8a0', mp: 70, cd: 1.5, src: 'scp', scp: 'scp005', source: 'SCP Foundation', desc: '' },
+  springgarb: { base: 'r:leather:6', name: 'Spring-Soaked Garb', color: '#7ad0ff', src: 'scp', scp: 'scp006', source: 'SCP Foundation', desc: '' },
+  pocketworld: { base: 'a:orb:5', name: 'Pocket World', color: '#3a7ae8', mp: 90, cd: 3, src: 'scp', scp: 'scp007', source: 'SCP Foundation', desc: '' },
+  patientzero: { base: 'a:poison:5', name: 'Patient Zero Canister', color: '#8ad84a', src: 'scp', scp: 'scp008', source: 'SCP Foundation', desc: '' },
+  redicebow: { base: 'w:bow:6', name: 'Red Ice Bow', color: '#ff3a4a', src: 'scp', scp: 'scp009', source: 'SCP Foundation', desc: '' },
+  collarremote: { base: 'a:mace:5', name: 'Collar Remote', color: '#c8a0ff', mp: 90, cd: 4, src: 'scp', scp: 'scp010', source: 'SCP Foundation', desc: '' },
+  gospel: { base: 'a:tome:5', name: 'The Gospel', color: '#d040ff', icon: 'gospel', src: 'abyss', source: 'Re: Zero', desc: '' },
+  keenapin: { base: 'g:def:5', name: "Keena's Hairpin", color: '#eef0f8', icon: 'dovepin', bonus: { hp: 60, def: 6, spd: 4 }, src: 'maze', source: 'Demon King Daimao', desc: '' },
+  twilightgem: { base: 'g:mp:5', name: 'Twilight Gemstone', color: '#b89aff', bonus: { mp: 110, def: 8, spd: 5, wis: 5 }, src: 'gloam', source: 'Realm of the Mad God', desc: '' },
 };
 Object.assign(UNIQUES, {
   dirgeblade:   { base: 'w:sword:6', name: 'Dirgeblade', fx: 'crit', color: '#b8c8ff', desc: 'Hits crit for double damage 12% of the time.', src: 'gaol' },
@@ -538,6 +552,22 @@ Object.assign(UNIQUES, {
   heartwood:     { base: 'a:sigil:5', name: 'Heartwood Sigil', color: '#e8a0c8', desc: '', src: 'gloam' },
 });
 const DESC = {
+  scpbar: 'Expunge: Every 10th hit bars a foe for {d:2.5}: it is Cursed and Stunned (bosses are only Cursed) and takes {pa:120}.',
+  gateflame: 'Gate\'s Flame: Hits set foes ablaze for {pa:40}/s for 3s. Every 4th swing also sweeps an arc of 7 flames for {pa:90} each.',
+  livingrobe: 'Redecorate: Foes you kill become flesh furniture for {d:4} that spits at foes near it for {pa:60}. Up to {k:3} at once.',
+  wetware: 'Overclock: Hits raise your rate of fire 1% each, up to {p:30}%. At the cap it overheats: a burst for {pa:250} within 3 tiles, then it resets.',
+  rustkey: 'Twelve Locks: Each hit turns one of a foe\'s 12 locks. The 12th opens it: a burst for {pa:600} within {r:2} tiles.',
+  skeletonkey: 'Any Door: Blink up to {r:6} tiles to your cursor, even through walls. Foes within 3 tiles of where you land take {pa:200} and lose their armor for {d:3}.',
+  springgarb: 'Fountain of Youth: Stand still for 1s to raise a spring for {d:4}. Inside it you heal {p:3}% HP a second and are cleansed.',
+  pocketworld: 'Pocket World: Throws a tiny planet to your cursor for {d:5}. It pulls foes within {r:4} tiles, its moons hit for {pa:90} and its storms zap and Slow.',
+  patientzero: 'Outbreak: Foes in the splash carry the plague. If they die infected they rise as a zombie ally for {d:6} that bites for {pa:70}.',
+  redicebow: 'Inverted Thermals: Hits leave red ice that Slows foes in it and shatters after 2s for {pa:150} within {r:1.5} tiles. Up to {k:4} patches.',
+  collarremote: 'Collar: Collars up to {k:2} foes near your cursor for {d:5}. They shoot their allies for {pa:80}, then the collar blows for {pa:300}.',
+  gospel: [
+    'Witch\'s Hands: Your tome also sends out {k:6} shadow hands. They reach up to {r:9} tiles toward your cursor and grab foes within {r:2.5} tiles of that spot.',
+    'Each hand deals {pa:110} and holds its foe for {d:0.6}s (bosses are not held). Everything grows with WIS, and the damage with ATT too.',
+  ].join('\n'),
+  keenapin: 'Startled: Getting hit sets off an explosion for {pa:150} within {r:3} tiles and turns you invisible for {d:2.5}s. Once every 6s.',
   blasphemousseal: [
     'Blasphemous Prayer: Grants Healing and Damaging within 5 (+0.1 per WIS over 50) tiles for 5s (+0.1s per WIS over 50).',
     'You are Invulnerable for 2.2s.',
@@ -934,7 +964,7 @@ Object.assign(ENEMIES, {
   swarmqueen: E('swarmqueen', 'Swarm Queen', { setpiece: 1, hp: 3260, def: 12, spd: 2.2, dmg: 40, r: 0.9, xp: 1200, lt: 4, ai: 'orbit', range: 9, stunImmune: 1, pal: ['#e8c234', '#4a3a0a'], shoot: [{ k: 'spiral', n: 3, dmg: 35, spd: 6, cd: 0.3 }] }),
   gallowsghost: E('gallowsghost', 'Gallows Ghost', { setpiece: 1, hp: 11050, def: 18, spd: 2, dmg: 50, r: 0.9, xp: 2000, lt: 5, ai: 'orbit', range: 9, stunImmune: 1, pal: ['#c8c0ff', '#3a3450'], shoot: [{ k: 'aim', n: 3, spread: 18, dmg: 50, spd: 9, cd: 1.2 }] }),
 });
-for (const [sp, regs] of [['trenchrift', ['coast', 'cliffs', 'marsh']], ['chapel', ['orchard', 'marsh', 'thicket']], ['wreck', ['coast', 'cliffs']], ['iceshrine', ['pass', 'spire']], ['forgeruin', ['flats', 'magma']], ['hivemound', ['meadow', 'warrens']], ['gallows', ['reach', 'throne']]]) for (const id of regs) REGIONS.find((r) => r.id === id).extras.push(sp);
+for (const [sp, regs] of [['scpsite', ['bluffs', 'warrens', 'reach']], ['trenchrift', ['coast', 'cliffs', 'marsh']], ['chapel', ['orchard', 'marsh', 'thicket']], ['wreck', ['coast', 'cliffs']], ['iceshrine', ['pass', 'spire']], ['forgeruin', ['flats', 'magma']], ['hivemound', ['meadow', 'warrens']], ['gallows', ['reach', 'throne']]]) for (const id of regs) REGIONS.find((r) => r.id === id).extras.push(sp);
 DUNGEON_SOURCES.crypt.unshift('Ruined Chapel set piece: its Grave Warden (60%)'); DUNGEON_SOURCES.pirate.unshift('Beached Wreck set piece: its Wreck Captain (60%)'); DUNGEON_SOURCES.frost.unshift('Frozen Shrine set piece: its Rime Sentinel (60%)');
 DUNGEON_SOURCES.forge.unshift('Abandoned Forge set piece: its Slag Smith (60%)'); DUNGEON_SOURCES.hive.unshift('Hive Mound set piece: its Swarm Queen (60%)'); DUNGEON_SOURCES.gaol.unshift('Gallows Yard set piece: its Gallows Ghost (60%)');
 for (const [d, b] of [['crypt', 'gravewarden'], ['pirate', 'wreckcaptain'], ['frost', 'rimesentinel'], ['forge', 'slagsmith'], ['hive', 'swarmqueen'], ['gaol', 'gallowsghost']]) DUNGEON_SOURCE_IDS[d] = [b, ...(DUNGEON_SOURCE_IDS[d] || [])];
@@ -971,6 +1001,28 @@ Object.assign(ENEMIES, {
 DUNGEONS.trench = { name: 'The Hadal Trench', color: '#3ab8d8', floor: '#13283e', wall: '#08141f', rooms: 7, mobs: ['reefdart', 'hatchetfish', 'anglerkin', 'isopod', 'snailfish'], boss: 'lanternmaw', mini: 'bathysquid', minLt: 5, layout: 'trench', cave: true, hint: 'A descent through the depth zones of the deepest ocean trench: ever darker, ever heavier. Rest in the bubble columns.' };
 DUNGEON_SOURCES.trench = ['Abyssal Rift set piece on the Pearl Coast, Gull Cliffs and Whispering Marsh'];
 DUNGEON_SOURCE_IDS.trench = ['abyssrift'];
+/* ---------- Secure Contain Protect: a containment chamber; three anomalies breach one after another (scp.js) ---------- */
+Object.assign(ENEMIES, {
+  scp000: E('scp000', 'SCP-000', { boss: 1, hp: 30000, def: 18, spd: 0, dmg: 60, r: 1.3, xp: 2200, lt: 6, ai: 'turret', stunImmune: 1, immune: ['stun', 'para', 'daze'], pal: ['#1a1a1a', '#d8d8d8'], shoot: [] }),
+  scp001: E('scp001', 'SCP-001', { boss: 1, hp: 34000, def: 22, spd: 0, dmg: 65, r: 1.5, xp: 2400, lt: 6, ai: 'turret', stunImmune: 1, immune: ['stun', 'para', 'daze'], pal: ['#ffe8a0', '#ff8a2a'], shoot: [] }),
+  scp002: E('scp002', 'SCP-002', { boss: 1, hp: 32000, def: 20, spd: 0, dmg: 60, r: 1.5, xp: 2200, lt: 6, ai: 'turret', stunImmune: 1, immune: ['stun', 'para', 'daze'], pal: ['#b85a5a', '#6a2a2a'], shoot: [] }),
+  scp003: E('scp003', 'SCP-003', { boss: 1, hp: 30000, def: 22, spd: 0, dmg: 60, r: 1.5, xp: 2200, lt: 6, ai: 'turret', stunImmune: 1, immune: ['stun', 'para', 'daze'], pal: ['#2a5a34', '#6aff9a'], shoot: [] }),
+  scp004: E('scp004', 'SCP-004', { boss: 1, hp: 30000, def: 20, spd: 0, dmg: 60, r: 1.4, xp: 2200, lt: 6, ai: 'turret', stunImmune: 1, immune: ['stun', 'para', 'daze'], pal: ['#7a4a2a', '#b8703a'], shoot: [] }),
+  scp005: E('scp005', 'SCP-005', { boss: 1, hp: 28000, def: 18, spd: 0, dmg: 60, r: 1.2, xp: 2200, lt: 6, ai: 'turret', stunImmune: 1, immune: ['stun', 'para', 'daze'], pal: ['#d8c080', '#5a4a20'], shoot: [] }),
+  scp006: E('scp006', 'SCP-006', { boss: 1, hp: 30000, def: 16, spd: 0, dmg: 60, r: 1.5, xp: 2200, lt: 6, ai: 'turret', stunImmune: 1, immune: ['stun', 'para', 'daze'], pal: ['#5ab0e8', '#4a5a4a'], shoot: [] }),
+  scp007: E('scp007', 'SCP-007', { boss: 1, hp: 30000, def: 20, spd: 0, dmg: 60, r: 1.2, xp: 2200, lt: 6, ai: 'turret', stunImmune: 1, immune: ['stun', 'para', 'daze'], pal: ['#3a7ae8', '#3a3a48'], shoot: [] }),
+  scp008: E('scp008', 'SCP-008', { boss: 1, hp: 30000, def: 18, spd: 0, dmg: 60, r: 1.2, xp: 2200, lt: 6, ai: 'turret', stunImmune: 1, immune: ['stun', 'para', 'daze'], pal: ['#8ad84a', '#d8c040'], shoot: [] }),
+  scp009: E('scp009', 'SCP-009', { boss: 1, hp: 30000, def: 24, spd: 0, dmg: 60, r: 1.3, xp: 2200, lt: 6, ai: 'turret', stunImmune: 1, immune: ['stun', 'para', 'daze'], pal: ['#c81a2a', '#ff9aa8'], shoot: [] }),
+  scp010: E('scp010', 'SCP-010', { boss: 1, hp: 26000, def: 18, spd: 0, dmg: 60, r: 1.2, xp: 2200, lt: 6, ai: 'turret', stunImmune: 1, immune: ['stun', 'para', 'daze'], pal: ['#c8a0ff', '#2a2a34'], shoot: [] }),
+  scppuppet: E('scppuppet', 'Collared Thrall', { hp: 3200, def: 10, spd: 2.4, dmg: 45, r: 0.5, xp: 120, lt: 5, ai: 'escort', range: 10, pal: ['#c8a0ff', '#4a3a5a'], shoot: [] }),
+  scpflesh: E('scpflesh', 'Flesh Growth', { hp: 2600, def: 6, spd: 1.4, dmg: 40, r: 0.5, xp: 100, lt: 5, ai: 'chase', range: 8, pal: ['#d87a7a', '#6a2a2a'], shoot: [] }),
+  scpzombie: E('scpzombie', 'Infected', { hp: 2200, def: 4, spd: 2.2, dmg: 45, r: 0.5, xp: 90, lt: 5, ai: 'chase', range: 8, pal: ['#8ad84a', '#5a6a4a'], shoot: [] }),
+  sitedrone: E('sitedrone', 'Containment Drone', { hp: 19920, def: 24, spd: 0, dmg: 0, r: 1.2, xp: 2600, lt: 5, ai: 'turret', setpiece: 1, stunImmune: 1, immune: ['stun', 'daze', 'para'], range: 10, pal: ['#5a5e68', '#e8c02a'], shoot: [{ k: 'aim', n: 3, spread: 16, dmg: 50, spd: 9, cd: 1.1 }] }),
+});
+for (const k of ['scp000', 'scp001', 'scp002', 'scp003', 'scp004', 'scp005', 'scp006', 'scp007', 'scp008', 'scp009', 'scp010']) ENEMIES[k].scpU = Object.keys(UNIQUES).filter((u) => UNIQUES[u].scp === k);
+DUNGEONS.scp = { name: 'Secure Contain Protect', color: '#e8c02a', floor: '#4a4e56', wall: '#2a2c32', rooms: 1, mobs: [], boss: 'scp001', minLt: 5, layout: 'scp', cave: true, hint: 'A containment chamber. Three cells, three anomalies, released one after another. Inspired by the SCP Foundation.' };
+DUNGEON_SOURCES.scp = ['Breached Site set piece in the Ogre Bluffs, Goblin Warrens and Gorgon\'s Reach'];
+DUNGEON_SOURCE_IDS.scp = ['sitedrone'];
 /* ---------- Hall of Eternal Blossoms: the fourth shrine hall (behaviour in bloom.js and prayer.js) ---------- */
 Object.assign(ENEMIES, {
   lbramble: E('lbramble', 'The Bramble Sprite', { ...PRB, hp: 57320, r: 0.8, xp: 1500, lt: 5, pal: ['#4a9a4a', '#8a5ac8', '#9adc6a'] }),

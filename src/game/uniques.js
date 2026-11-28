@@ -9,6 +9,7 @@
 //   onLethal(g,u)        you would die: heal and set g._saved = true to cancel
 //   onAbility(g,u,ab,tg) after the ability fired; replace: true skips the default ability effect
 //   tick(g,u,dt)         every frame; adjust g.dyn = { def, dmg, rate, spd, mp } for temporary bonuses
+const TAU = Math.PI * 2;
 const every = (u, k, n) => ((u.st[k] = (u.st[k] || 0) + 1) % n === 0);
 const dist2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
 
@@ -35,11 +36,11 @@ export const PER = {
 };
 const SC = (stat) => ({ stat });
 export const SCALE = Object.fromEntries(Object.entries({
-  vit: 'divingsuit unbrokenhelm heartwood emberheart leechfang phoenixrobe petalweave lastmantle surgering lanterncharm narrowvestment',
-  wis: 'cursedfinger hadalpearl anglerring novaheart dawnseal widowvial stillpoint stormlord starlute pactmace stormcall mercywand soulwell gloamstaff icicleorb ashscepter festivalfan lanternskull dewdroptome ashedict wardeneye glaciersigil gohei sanctuarybell eclipserobe fiveheartrobe twinmirrortome twinorbsutra satellitering caverlamp',
-  dex: 'mimicfang thousandcuts vortexstar bramblesnare glacier dirgeblade thistlebow siegebow rimespear kingsfall moonbeambow crownshard bramblebow crescentglaive chaindreamwand summonersignet returnscythe claymawfang',
-  atk: 'abyssalharpoon lastlight voidsheath doomcleaver oathblade chainbreaker sunspire marshalblade titansigil reaverband leviathansignet',
-  spd: 'luckycoin galesplitter kaleidoprism ghostveil frostcloak confetticloak shadowhide wyrmscale revelmask feyband',
+  vit: 'livingrobe springgarb divingsuit unbrokenhelm heartwood emberheart leechfang phoenixrobe petalweave lastmantle surgering lanterncharm narrowvestment',
+  wis: 'pocketworld patientzero collarremote gospel cursedfinger hadalpearl anglerring novaheart dawnseal widowvial stillpoint stormlord starlute pactmace stormcall mercywand soulwell gloamstaff icicleorb ashscepter festivalfan lanternskull dewdroptome ashedict wardeneye glaciersigil gohei sanctuarybell eclipserobe fiveheartrobe twinmirrortome twinorbsutra satellitering caverlamp',
+  dex: 'scpbar wetware rustkey redicebow mimicfang thousandcuts vortexstar bramblesnare glacier dirgeblade thistlebow siegebow rimespear kingsfall moonbeambow crownshard bramblebow crescentglaive chaindreamwand summonersignet returnscythe claymawfang',
+  atk: 'gateflame abyssalharpoon lastlight voidsheath doomcleaver oathblade chainbreaker sunspire marshalblade titansigil reaverband leviathansignet',
+  spd: 'skeletonkey keenapin luckycoin galesplitter kaleidoprism ghostveil frostcloak confetticloak shadowhide wyrmscale revelmask feyband',
   def: 'hoardplate vigilcrown bulwarkaegis thornmail sorrowshroud ironbastion obeliskseal rallyband corsairring answeredtalisman orreryaegis parasolgown',
 }).flatMap(([stat, ks]) => ks.split(' ').map((k) => [k, SC(stat)])));
 const STAT_NAME = { hp: 'HP', mp: 'MP', atk: 'ATT', def: 'DEF', spd: 'SPD', dex: 'DEX', vit: 'VIT', wis: 'WIS' };
@@ -74,6 +75,8 @@ export function scaleDesc(key, text, stats = null, am = 1, mark = false) {
 }
 export const scaleStat = (key) => (SCALE[key] ? STAT_NAME[SCALE[key].stat] : null);
 /** Live scaling for an equipped unique. */
+const isBossE = (e) => !!(e.def.boss || e.def.keeper || e.def.piece);
+const nearestE = (g, x, y, r) => { let t = null, bd = r * r; for (const e of g.enemies) { if (e.dead) continue; const d = (e.x - x) ** 2 + (e.y - y) ** 2; if (d < bd) { bd = d; t = e; } } return t; };
 const sc = (g, u) => scaleAt(u.k, g.stats()) || { p: 1, r: 0, d: 0, c: 0, cd: 0, k: 0 };
 
 export const UFX = {
@@ -603,6 +606,88 @@ export const UFX = {
   cursedfinger: { // Malevolent Shrine: a domain expansion that slashes everything inside
     replace: true,
     onAbility(g, u) { const v = sc(g, u); g.domainOpen(g.p.x, g.p.y, { r: 9 + v.r, t: 4, dmg: 60 * g.am() * v.p, rate: 10 }); },
+  },
+  /* ---------- Secure Contain Protect: one item per anomaly ---------- */
+  scpbar: { // Expunge: every 10th hit bars a foe (Cursed and Stunned; bosses only Cursed) and hits it
+    onHit(g, u, e) { if (!every(u, 'n', 10) || e.dead) return; const v = sc(g, u), t = 2.5 + v.d; e.curse = Math.max(e.curse || 0, t); if (!isBossE(e)) e.stun = Math.max(e.stun || 0, t);
+      g.damageEnemy(e, 120 * g.am() * v.p); g.scAdd({ k: 'bar', e, t }); g.text(e.x, e.y - 1.6, '[EXPUNGED]', '#e8e8e8'); },
+  },
+  gateflame: { // Gate's Flame: hits burn; every 4th swing sweeps an arc of flames
+    onHit(g, u, e) { const v = sc(g, u); g.dot(e, 'gateflame', 40 * g.am() * v.p, 3); },
+    onFire(g, u, ang) { if (!every(u, 'n', 4)) return; const v = sc(g, u); for (let k = -3; k <= 3; k++) { const b = g.playerShot(ang + k * 0.24, 90 * g.am() * v.p, 11, 4.5, 2, '#ff8a2a', 'orb', 'gatearc'); if (b) b.ab = 1; } g.burst(g.p.x, g.p.y, '#ff8a2a', 10, 3); },
+  },
+  livingrobe: { // Redecorate: the dead become flesh furniture that spits at foes
+    onKill(g, u, e) { if (isBossE(e)) return; const v = sc(g, u), mine = (g.scfx || []).filter((q) => q.k === 'furn' && q.t > 0 && q.area === g.area); if (mine.length >= cnt(v, 3)) mine[0].t = 0; g.scAdd({ k: 'furn', x: e.x, y: e.y, t: 4 + v.d, f: 0.2, dmg: 60 * g.am() * v.p }); },
+    tick(g, u, dt) { for (const q of g.scfx || []) { if (q.k !== 'furn' || q.t <= 0) continue; q.f -= dt; if (q.f > 0) continue; q.f = 0.5; const t = nearestE(g, q.x, q.y, 7); if (!t) continue; const a = Math.atan2(t.y - q.y, t.x - q.x), b = g.addShot(q.x, q.y - 0.3, Math.cos(a) * 11, Math.sin(a) * 11, a, q.dmg, 0.7, 1, '#d87a7a', 'orb', 'furn'); b.ab = 1; } },
+  },
+  wetware: { // Overclock: hits raise your rate of fire; at the cap it overheats in a burst
+    onHit(g, u) { const v = sc(g, u), cap = 30 * v.p; u.st.h = Math.min(cap, (u.st.h || 0) + 1); u.st.lh = g.t;
+      if (u.st.h >= cap) { u.st.h = 0; const p = g.p; g.near(p.x, p.y, 3, (q) => g.damageEnemy(q, 250 * g.am() * v.p)); g.burst(p.x, p.y, '#6aff9a', 24, 5); (g.cfx ||= []).push({ k: 'ring', x: p.x, y: p.y, r: 3, t: 0.4, max: 0.4, col: '106,255,154' }); g.text(p.x, p.y - 1.4, 'OVERHEAT', '#ffb04a'); } },
+    tick(g, u, dt) { if (g.t - (u.st.lh || 0) > 1) u.st.h = Math.max(0, (u.st.h || 0) - 10 * dt); g.dyn.rate *= 1 + (u.st.h || 0) / 100; },
+  },
+  rustkey: { // Twelve Locks: the 12th hit on a foe opens it
+    onHit(g, u, e) { e.locks = (e.locks || 0) + 1; if (e.locks < 12) return; e.locks = 0; const v = sc(g, u), x = e.x, y = e.y; g.near(x, y, 2 + v.r, (q) => g.damageEnemy(q, 600 * g.am() * v.p)); g.burst(x, y, '#c88a4a', 22, 5); g.text(x, y - 1.6, 'unlocked', '#e8c08a'); (g.cfx ||= []).push({ k: 'ring', x, y, r: 2 + v.r, t: 0.35, max: 0.35, col: '200,138,74' }); },
+  },
+  skeletonkey: { // Any Door: blink through walls; the landing breaks armour
+    replace: true,
+    onAbility(g, u) {
+      const p = g.p, v = sc(g, u), R = 6 + v.r, dx = g.mouse.x - innerWidth / 2, dy = g.mouse.y - innerHeight / 2 - g.lookOff, an = Math.atan2(dy, dx) - g.cam; let d = Math.min(R, Math.hypot(dx, dy) / 48);
+      while (d > 0 && g.solid(p.x + Math.cos(an) * d, p.y + Math.sin(an) * d)) d -= 0.25; if (d <= 0.2) return;
+      g.burst(p.x, p.y, '#e8d8a0', 16, 4); p.x += Math.cos(an) * d; p.y += Math.sin(an) * d; g.burst(p.x, p.y, '#e8d8a0', 20, 5); (g.cfx ||= []).push({ k: 'ring', x: p.x, y: p.y, r: 3, t: 0.4, max: 0.4, col: '232,216,160' });
+      g.near(p.x, p.y, 3, (e) => { g.damageEnemy(e, 200 * g.am() * v.p); e.skel = 3 + v.d; });
+    },
+    tick(g, u, dt) { for (const e of g.enemies) if (e.skel > 0) { e.skel -= dt; e.abroken = e.skel > 0 ? 1 : 0; } },
+  },
+  springgarb: { // Fountain of Youth: stand still and a spring rises under you
+    tick(g, u, dt) {
+      const p = g.p, moved = Math.hypot(p.x - (u.st.px ?? p.x), p.y - (u.st.py ?? p.y)) > 0.01; u.st.px = p.x; u.st.py = p.y; if (moved) { u.st.still = 0; u.st.used = false; } else u.st.still = (u.st.still || 0) + dt;
+      const v = sc(g, u), sp = (g.scfx || []).find((q) => q.k === 'spring' && q.t > 0 && q.area === g.area);
+      if (!sp && !u.st.used && u.st.still >= 1) { u.st.used = true; g.scAdd({ k: 'spring', x: p.x, y: p.y, r: 1.6, t: 4 + v.d }); g.burst(p.x, p.y, '#9ae8ff', 14, 3); }
+      if (sp && (p.x - sp.x) ** 2 + (p.y - sp.y) ** 2 < sp.r * sp.r) { g.heal(g.stats().hp * 0.03 * v.p * dt, true); u.st.cl = (u.st.cl || 0) - dt; if (u.st.cl <= 0) { u.st.cl = 1; g.cleanse(); } }
+    },
+  },
+  pocketworld: { // Pocket World: a tiny planet with gravity, moons and storms
+    replace: true,
+    onAbility(g, u, ab, tg) { const v = sc(g, u); g.scAdd({ k: 'planet', x: tg.x, y: tg.y, t: 5 + v.d, R: 4 + v.r, a: 0, z: 0.8, dmg: 90 * g.am() * v.p, zap: 60 * g.am() * v.p }); g.burst(tg.x, tg.y, '#3a7ae8', 18, 4); },
+    tick(g, u, dt) {
+      for (const q of g.scfx || []) { if (q.k !== 'planet' || q.t <= 0) continue; q.a += dt * 2.2; q.z -= dt;
+        g.near(q.x, q.y, q.R, (e) => { const dx = q.x - e.x, dy = q.y - e.y, d = Math.hypot(dx, dy) || 1; if (!isBossE(e) && d > 0.8) g.moveBody(e, (dx / d) * 2.4 * dt, (dy / d) * 2.4 * dt, 0.3);
+          for (let k = 0; k < 3; k++) { const a = q.a + (k * TAU) / 3; if ((e.x - q.x - Math.cos(a) * 1.6) ** 2 + (e.y - q.y - Math.sin(a) * 1.6) ** 2 < 0.8 && (e.moonT || 0) < g.t) { e.moonT = g.t + 0.4; g.damageEnemy(e, q.dmg); } } });
+        if (q.z <= 0) { q.z = 0.8; const L = []; g.near(q.x, q.y, q.R, (e) => L.push(e)); const e = L[Math.floor(Math.random() * L.length)]; if (e) { g.damageEnemy(e, q.zap); e.slow = Math.max(e.slow || 0, 1.5); for (let k = 0; k <= 6; k++) g.addFx(q.x + ((e.x - q.x) * k) / 6 + (Math.random() - 0.5) * 0.4, q.y - 0.5 + ((e.y - q.y + 0.5) * k) / 6, 0, 0, 0.25, '#e8f0ff', 4); } } }
+    },
+  },
+  patientzero: { // Outbreak: foes in the splash carry the plague; if they die infected they rise as zombie allies
+    onAbility(g, u, ab, tg) { g.near(tg.x, tg.y, 3.2, (e) => { e.plague = g.t + 8; }); },
+    onKill(g, u, e) { if (!(e.plague > g.t)) return; const v = sc(g, u), mine = (g.scfx || []).filter((q) => q.k === 'zombie' && q.t > 0 && q.area === g.area); if (mine.length >= 4) mine[0].t = 0; g.scAdd({ k: 'zombie', x: e.x, y: e.y, t: 6 + v.d, f: 0, dmg: 70 * g.am() * v.p }); g.text(e.x, e.y - 1.2, 'it rises', '#8ad84a'); },
+    tick(g, u, dt) { for (const q of g.scfx || []) { if (q.k !== 'zombie' || q.t <= 0) continue; const t = nearestE(g, q.x, q.y, 10); if (!t) continue; const dx = t.x - q.x, dy = t.y - q.y, d = Math.hypot(dx, dy) || 1;
+      if (d > 0.9) { q.x += (dx / d) * 4 * dt; q.y += (dy / d) * 4 * dt; } else { q.f -= dt; if (q.f <= 0) { q.f = 0.6; g.damageEnemy(t, q.dmg); g.burst(t.x, t.y, '#8ad84a', 5, 2); } } } },
+  },
+  redicebow: { // Inverted Thermals: hits leave red ice that Slows and then shatters
+    onHit(g, u, e) { if ((u.st.cd || 0) > g.t) return; u.st.cd = g.t + 0.35; const v = sc(g, u), mine = (g.scfx || []).filter((q) => q.k === 'ice' && q.t > 0 && q.area === g.area); if (mine.length >= cnt(v, 4)) mine[0].t = 0.01; g.scAdd({ k: 'ice', x: e.x, y: e.y, t: 2, r: 1.5 + v.r, dmg: 150 * g.am() * v.p }); },
+    tick(g) { for (const q of g.scfx || []) { if (q.k !== 'ice' || q.done) continue; if (q.t > 0) { g.near(q.x, q.y, q.r, (e) => { e.slow = Math.max(e.slow || 0, 0.3); }); continue; }
+      q.done = true; g.near(q.x, q.y, q.r, (e) => g.damageEnemy(e, q.dmg)); g.burst(q.x, q.y, '#ff3a4a', 18, 4); g.burst(q.x, q.y, '#ffd0d8', 8, 3); } },
+  },
+  collarremote: { // Collar: collared foes turn on their allies, then the collar blows
+    replace: true,
+    onAbility(g, u, ab, tg) { const v = sc(g, u), L = []; g.near(tg.x, tg.y, 4, (e) => L.push(e)); L.sort((a, b) => (a.x - tg.x) ** 2 + (a.y - tg.y) ** 2 - ((b.x - tg.x) ** 2 + (b.y - tg.y) ** 2));
+      for (const e of L.slice(0, cnt(v, 2))) { g.scAdd({ k: 'collar', e, t: 5 + v.d, f: 0.3, dmg: 80 * g.am() * v.p, boom: 300 * g.am() * v.p }); g.text(e.x, e.y - 1.4, 'collared', '#c8a0ff'); }
+      if (!L.length) g.text(tg.x, tg.y, 'no one to collar', '#c8a0ff'); },
+    tick(g, u, dt) { for (const q of g.scfx || []) { if (q.k !== 'collar' || q.done) continue; const e = q.e; if (e.dead) { q.done = true; continue; }
+      if (q.t <= 0) { q.done = true; g.near(e.x, e.y, 2.5, (f) => g.damageEnemy(f, q.boom)); g.burst(e.x, e.y, '#c8a0ff', 22, 5); continue; }
+      if (isBossE(e)) continue; e.stun = Math.max(e.stun || 0, 0.15); q.f -= dt; if (q.f > 0) continue; q.f = 0.5;
+      let t = null, bd = 1e9; for (const f of g.enemies) { if (f === e || f.dead) continue; const d0 = (f.x - e.x) ** 2 + (f.y - e.y) ** 2; if (d0 > 64) continue; const d = d0 + (g.scfx.some((c) => c.k === 'collar' && !c.done && c.e === f) ? 400 : 0); if (d < bd) { bd = d; t = f; } } // its own side first, other collared foes last
+      if (t) { const a = Math.atan2(t.y - e.y, t.x - e.x), b = g.addShot(e.x, e.y, Math.cos(a) * 12, Math.sin(a) * 12, a, q.dmg, 0.8, 1, '#c8a0ff', 'orb', 'collar'); b.ab = 1; b.hit.push(e); } } },
+  },
+  gospel: { // Witch's Hands: shadow hands reach to the cursor and grab what is there (heal still happens)
+    onAbility(g, u) { const v = sc(g, u); g.gospelCast({ n: cnt(v, 6), reach: 9 + v.r, area: 2.5 + v.r, dmg: 110 * g.am() * v.p, hold: 0.6 + v.d }); },
+  },
+  keenapin: { // Startled: getting hit explodes and turns you invisible (6s cooldown)
+    onDamaged(g, u) {
+      if (u.st.cd > g.t) return; u.st.cd = g.t + 6; const p = g.p, v = sc(g, u), r = 3 + v.r;
+      g.near(p.x, p.y, r, (e) => g.damageEnemy(e, 150 * g.am() * v.p)); p.st.invis = Math.max(p.st.invis, 2.5 + v.d);
+      (g.cfx ||= []).push({ k: 'ring', x: p.x, y: p.y, r, t: 0.4, max: 0.4, col: '255,170,90' }); g.burst(p.x, p.y, '#ffb05a', 26, 6); g.burst(p.x, p.y, '#ffffff', 14, 4); g.shake = Math.max(g.shake, 0.3);
+      g.text(p.x, p.y - 1.2, 'poof!', '#eef0f8');
+    },
   },
   twilightgem: { // Twilight: the ability costs 20% less MP
     tick(g) { g.dyn.mp *= 0.8; },

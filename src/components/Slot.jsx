@@ -51,6 +51,7 @@ export function tipHtml(id, g) {
   if (EQUIP.includes(it.kind) && (!it.unique || it.rarity)) foot.push(it.rarity ? `${RARITY[it.rarity].slots} enchant slot${RARITY[it.rarity].slots > 1 ? 's' : ''}` : 'Unslotted');
   if (it.src) { const n = g?.char ? g.char.eq.filter((x) => item(x)?.src === it.src).length : 0; foot.push(`Set: ${esc(DUNGEONS[it.src]?.name || 'Realm set pieces')}${n ? ` (${n}/4 equipped${n >= 2 ? ', bonus active' : ''})` : ''}`); } // set progress lives in the tooltip
   if (foot.length) out.push(`<footer class="tt__foot">${foot.map((f) => `<span>${f}</span>`).join('')}</footer>`);
+  if (it.source) out.push(`<p class="tt__source">Source: ${esc(it.source)}</p>`); // what the item was inspired by
   return out.join('') + '</div>';
 }
 export const tipProps = (id) => (id ? { onMouseEnter: (e) => showTip(tipHtml(id), e), onMouseMove: moveTip, onMouseLeave: () => hideTip() } : { onMouseLeave: () => hideTip() });

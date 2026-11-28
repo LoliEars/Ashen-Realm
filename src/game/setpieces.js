@@ -16,10 +16,11 @@ export const SETPIECES = {
   forgeruin: { name: 'Abandoned Forge', dungeon: 'forge', house: 'forge', boss: 'slagsmith', chance: 0.6, respawn: 240, regions: ['flats', 'magma'] },
   hivemound: { name: 'Hive Mound', dungeon: 'hive', house: 'hive', boss: 'swarmqueen', chance: 0.6, respawn: 240, regions: ['meadow', 'warrens'] },
   gallows: { name: 'Gallows Yard', dungeon: 'gaol', house: 'yard', boss: 'gallowsghost', chance: 0.6, respawn: 240, regions: ['reach', 'throne'] },
+  scpsite: { name: 'Breached Site', dungeon: 'scp', house: 'site', boss: 'sitedrone', chance: 1, respawn: 300, regions: ['bluffs', 'warrens', 'reach'] },
   trenchrift: { name: 'Abyssal Rift', dungeon: 'trench', house: 'brine', boss: 'abyssrift', chance: 1, respawn: 300, regions: ['coast', 'cliffs', 'marsh'] },
 };
 export const SP_IDS = Object.keys(SETPIECES);
-const STYLE = { garden: 1, claypit: 2, chapel: 3, wreck: 4, iceshrine: 5, forge: 6, hive: 7, yard: 8, brine: 9 };
+const STYLE = { garden: 1, claypit: 2, chapel: 3, wreck: 4, iceshrine: 5, forge: 6, hive: 7, yard: 8, brine: 9, site: 10 };
 /** The footprint of a house: floor and wall tiles, relative to its centre, plus a few props. */
 function plan(style) {
   const F = [], Wl = [], props = []; const fl = (x, y) => F.push([x, y]), wl = (x, y) => Wl.push([x, y]);
@@ -33,6 +34,7 @@ function plan(style) {
   else if (style === 'forge') { box(6, 4, [[0, 1], [-1, 0], [1, 0]]); props.push(['crate', -4, -2], ['barrel', 4, -2], ['torch', -5, 3], ['torch', 5, 3], ['rock', 0, -2]); }
   else if (style === 'hive') { circle(5.5, [Math.PI / 2, -Math.PI / 6, (7 * Math.PI) / 6]); props.push(['rock', -2, -3], ['rock', 3, 1]); }
   else if (style === 'brine') { circle(6, [Math.PI / 2, -Math.PI / 2, 0, Math.PI], 2); props.push(['shell', -4, -3], ['shell', 4, 3], ['wrock', -3, 4]); }
+  else if (style === 'site') { box(6, 5, [[0, 1], [1, 0]]); props.push(['crate', -4, -3], ['crate', -3, -3], ['barrel', 4, 3], ['torch', -5, 4], ['torch', 5, -4]); } // a breached containment outpost
   else if (style === 'yard') { box(6, 5, [[0, 1], [0, -1]]); props.push(['skull', -4, 3], ['skull', 4, -3], ['crate', -4, -3], ['torch', 4, 3]); }
   return { F, W: Wl, props };
 }
@@ -53,6 +55,7 @@ export function spTile(style, wall, v, TS) {
     else if (name === 'iceshrine') { R('#a8d8f0', 0, 0, 16, 16); R('#c8ecff', 0, 0, 8, 8); R('#c8ecff', 8, 8, 8, 8); R('#ffffff', 2 + (v % 3) * 3, 2, 3, 1); R('#88b8d8', 0, 15, 16, 1); }
     else if (name === 'forge') { R('#3a3434', 0, 0, 16, 16); for (let k = 0; k < 4; k++) R('#2a2424', r() * 14, r() * 14, 3, 2); if (r() < 0.25) { R('#ff7a2a', 6, 6, 3, 2); R('#ffd06a', 7, 6, 1, 1); } }
     else if (name === 'hive') { R('#c8902a', 0, 0, 16, 16); x.strokeStyle = '#8a5a14'; x.lineWidth = s; for (const [cx, cy] of [[4, 4], [12, 4], [8, 11], [0, 11], [16, 11]]) { x.beginPath(); for (let k = 0; k < 6; k++) { const a = (k / 6) * TAU; x.lineTo((cx + Math.cos(a) * 4) * s, (cy + Math.sin(a) * 4) * s); } x.closePath(); x.stroke(); } }
+    else if (name === 'site') { R('#4a4e56', 0, 0, 16, 16); R('#545862', 1, 1, 14, 14); R('#3e424a', 0, 0, 16, 1); R('#3e424a', 0, 0, 1, 16); if (v === 2) { R('#e8c02a', 2, 12, 12, 2); R('#1a1a1a', 4, 12, 2, 2); R('#1a1a1a', 9, 12, 2, 2); } if (v === 3) R('#6a1a1a', 10, 4, 3, 2); }
     else if (name === 'brine') { R('#2a4a5a', 0, 0, 16, 16); for (let k = 0; k < 5; k++) R(['#345a6a', '#1e3a48'][k % 2], r() * 14, r() * 14, 3, 2); if (r() < 0.4) { x.strokeStyle = 'rgba(200,240,255,.5)'; x.lineWidth = s; x.beginPath(); x.arc((4 + r() * 8) * s, (4 + r() * 8) * s, 1.5 * s, 0, TAU); x.stroke(); } }
     else { R('#5a4a3a', 0, 0, 16, 16); for (let k = 0; k < 6; k++) R('#6a5a48', r() * 14, r() * 14, 2, 2); R('#4a3a2a', r() * 14, r() * 14, 3, 1); }
   } else {
@@ -63,12 +66,13 @@ export function spTile(style, wall, v, TS) {
     else if (name === 'iceshrine') { R('#5a8ab0', 2, 0, 12, 16); R('#c8ecff', 3, 0, 4, 16); R('#e8f8ff', 1, 0, 14, 2); R('#2a4a6a', 2, 14, 12, 2); }
     else if (name === 'forge') { R('#5a2a1a', 0, 0, 16, 16); for (let y = 0; y < 16; y += 4) for (let k = 0; k < 2; k++) R('#8a4a2a', ((y / 4) % 2) * 4 + k * 8, y, 7, 3); R('#2a1a14', 0, 13, 16, 3); }
     else if (name === 'hive') { R('#a8701a', 0, 0, 16, 16); R('#e8b84a', 2, 2, 12, 6); R('#ffd88a', 4, 3, 5, 2); R('#6a4410', 0, 13, 16, 3); }
+    else if (name === 'site') { R('#2a2c32', 0, 0, 16, 16); R('#34363e', 1, 1, 14, 6); R('#30323a', 1, 8, 14, 5); R('#e8c02a', 0, 13, 16, 1); R('#1a1a1a', 0, 14, 16, 2); for (const xx of [2, 8, 14]) R('#1a1a1a', xx, 13, 2, 1); }
     else if (name === 'brine') { R('#1a3038', 0, 0, 16, 16); R('#2a4a50', 1, 1, 13, 9); R('#ff8aa8', 3, 2, 2, 4); R('#ffb04a', 10, 3, 2, 3); R('#0e1e24', 0, 12, 16, 4); }
     else { R('#2a2a30', 0, 0, 16, 16); for (const xx of [1, 5, 9, 13]) R('#7a7a88', xx, 0, 2, 16); R('#9a9aa8', 0, 2, 16, 2); R('#9a9aa8', 0, 11, 16, 2); }
   }
   CACHE.set(key, c); return c;
 }
-export const SP_MINI = { 1: '#4a8a4a', 2: '#a8825a', 3: '#8a8690', 4: '#8a6038', 5: '#c8ecff', 6: '#5a3434', 7: '#e8b84a', 8: '#6a5a48', 9: '#2a5a6a' };
+export const SP_MINI = { 1: '#4a8a4a', 2: '#a8825a', 3: '#8a8690', 4: '#8a6038', 5: '#c8ecff', 6: '#5a3434', 7: '#e8b84a', 8: '#6a5a48', 9: '#2a5a6a', 10: '#5a5e68' };
 
 /* ---------------- engine ---------------- */
 export function installSetPieces(Game, KX) {
@@ -111,6 +115,7 @@ export function installSetPieces(Game, KX) {
   B('rimesentinel', (g, e) => { ring(g, e, 18, 3.6, 50, '#bfe8ff', rand(0, 1), { st: 'slowed' }); return 3; }); // a freezing ring
   B('slagsmith', (g, e, p) => { for (let k = 0; k < 4; k++) g.hazard(p.x + rand(-2.5, 2.5), p.y + rand(-2.5, 2.5), 1.3, 1.1, { dmg: 60, src: 'molten slag', col: '#ff7a2a' }); return 3.4; }); // molten splashes where you stand
   B('swarmqueen', (g, e) => { for (let k = 0; k < 3; k++) { const q = g.spawnEnemy('imp', e.x + rand(-1.5, 1.5), e.y + rand(-1.5, 1.5)); q.mom = e; } ring(g, e, 10, 5, 40, '#ffd34d'); return 5; }); // a swarm and a sting ring
+  B('sitedrone', (g, e, p) => { ring(g, e, 18, 4.4, 55, '#ff4a4a'); for (let k = 0; k < 3; k++) g.hazard(p.x + rand(-2, 2), p.y + rand(-2, 2), 1.2, 1, { dmg: 60, src: 'a containment laser', col: '#ff3a3a' }); return 3.2; }); // an alarm ring and laser strikes
   B('gallowsghost', (g, e, p) => { const a = Math.atan2(p.y - e.y, p.x - e.x); for (let k = 0; k < 5; k++) g.bullet(e.x, e.y, a + (k - 2) * 0.3, 6, 55, { col: '#c8c0ff', life: 3, st: 'weak' }); return 2.4; }); // weakening chains
   P.spTile = spTile;
 }
