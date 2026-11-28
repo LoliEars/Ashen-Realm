@@ -557,7 +557,7 @@ function buildAnime(cls, A, frame) {
 }
 
 /** Dungeon keys: a key whose bow (the round head) carries that dungeon's emblem in its colours. */
-export const KEY_MARK = { scp: 'hazard', crypt: 'skull', hive: 'hex', sanctum: 'wave', forge: 'flame', mire: 'drop', gaol: 'bars', gloam: 'leaf', citadel: 'shield', frost: 'flake', keep: 'crown', fair: 'star', pirate: 'anchor', maze: 'acorn', abyss: 'eye', village: 'moon', prayer: 'bell', waning: 'mirror', duel: 'twins', bloomhall: 'parasol', putty: 'hole', trench: 'angler' };
+export const KEY_MARK = { crypt: 'skull', hive: 'hex', sanctum: 'wave', forge: 'flame', mire: 'drop', gaol: 'bars', gloam: 'leaf', citadel: 'shield', frost: 'flake', keep: 'crown', fair: 'star', pirate: 'anchor', maze: 'acorn', abyss: 'eye', village: 'moon', prayer: 'bell', waning: 'mirror', duel: 'twins', bloomhall: 'parasol', putty: 'hole', trench: 'angler' };
 /** A dungeon's emblem (the key mark), drawn at (X, Y): shared by keys and quest chests. */
 function emblem(g, mk, X, Y, c, dk, hi, gold) {
   if (mk === 'skull') { g.ell(X, Y - 0.2, 1.8, 1.6, [236, 232, 216]); g.set(X - 0.8, Y - 0.2, dk); g.set(X + 0.8, Y - 0.2, dk); g.rect(X - 0.8, Y + 1.2, 1.8, 0.6, [236, 232, 216]); }
@@ -574,7 +574,6 @@ function emblem(g, mk, X, Y, c, dk, hi, gold) {
   else if (mk === 'anchor') { g.line(X, Y - 1.8, X, Y + 1.6, [200, 208, 224]); g.line(X - 1.2, Y - 1, X + 1.2, Y - 1, [200, 208, 224]); g.line(X - 1.8, Y + 0.6, X, Y + 1.8, [200, 208, 224]); g.line(X + 1.8, Y + 0.6, X, Y + 1.8, [200, 208, 224]); }
   else if (mk === 'acorn') { g.ell(X, Y + 0.6, 1.4, 1.4, [180, 120, 60]); g.ell(X, Y - 0.6, 1.8, 0.9, c); g.set(X, Y - 1.8, c); }
   else if (mk === 'eye') { g.ell(X, Y, 2, 1.2, [240, 230, 255]); g.ell(X, Y, 0.9, 0.9, c); g.set(X, Y, [20, 10, 30]); }
-  else if (mk === 'hazard') { g.tri(X, Y - 2.2, X - 2.2, Y + 1.6, X + 2.2, Y + 1.6, [232, 192, 42]); g.rect(X - 0.3, Y - 1, 0.8, 1.6, [26, 26, 26]); g.set(X, Y + 1, [26, 26, 26]); }
   else if (mk === 'angler') { g.ell(X + 0.2, Y + 0.6, 1.9, 1.3, [40, 70, 96]); g.line(X - 0.6, Y - 0.4, X - 1.6, Y - 1.8, [80, 110, 140]); g.ell(X - 1.8, Y - 2, 0.7, 0.7, [154, 255, 216]); g.set(X - 1.2, Y + 0.8, [240, 240, 232]); }
   else if (mk === 'hole') { g.ell(X, Y + 0.5, 2.2, 1.4, [106, 78, 50]); g.ell(X, Y + 0.6, 1.3, 0.8, [26, 16, 8]); g.set(X - 1, Y - 1.2, [244, 236, 224]); g.set(X + 0.6, Y - 1.6, [244, 236, 224]); }
   else if (mk === 'parasol') { g.tri(X - 2, Y, X + 2, Y, X, Y - 1.8, [255, 138, 184]); g.line(X, Y - 1.6, X, Y + 1.9, [120, 80, 50]); g.set(X - 0.6, Y + 1.9, [120, 80, 50]); }
@@ -1018,7 +1017,7 @@ export function itemIcon(id) {
 }
 
 /* ---------- unique item icons: a bespoke silhouette per item plus a motif from where it drops ---------- */
-const MOTIF = { scp: 'hazard', trench: 'angler', putty: 'hole', bloomhall: 'parasol', duel: 'twins', waning: 'mirror', prayer: 'bell', crypt: 'skull', hive: 'hex', sanctum: 'wave', forge: 'flame', mire: 'bubble', abyss: 'eye', gaol: 'bars', gloam: 'leaf', citadel: 'shield', frost: 'flake', fair: 'star', keep: 'crown', realm: 'sun' };
+const MOTIF = { trench: 'angler', putty: 'hole', bloomhall: 'parasol', duel: 'twins', waning: 'mirror', prayer: 'bell', crypt: 'skull', hive: 'hex', sanctum: 'wave', forge: 'flame', mire: 'bubble', abyss: 'eye', gaol: 'bars', gloam: 'leaf', citadel: 'shield', frost: 'flake', fair: 'star', keep: 'crown', realm: 'sun' };
 function motif(g, kind, x, y, c) {
   const d = darken(c, 0.35), w = [255, 255, 255];
   switch (kind) {
@@ -1033,7 +1032,6 @@ function motif(g, kind, x, y, c) {
     case 'shield': g.rect(x - 1, y - 1, 2.2, 1.6, c); g.set(x, y + 1, c); g.eye(x, y - 0.4, w); break;
     case 'flake': g.set(x, y, w); for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.eye(x + dx, y + dy, [190, 235, 255]); break;
     case 'star': for (const [dx, dy] of [[0, -1], [-1, 0], [1, 0], [0, 1], [0, 0]]) g.eye(x + dx, y + dy, dx || dy ? [255, 214, 120] : w); break;
-    case 'hazard': g.tri(x, y - 1.8, x - 1.8, y + 1.2, x + 1.8, y + 1.2, [232, 192, 42]); g.set(x, y - 0.4, [26, 26, 26]); g.set(x, y + 0.6, [26, 26, 26]); break;
     case 'angler': g.ell(x, y, 1.6, 1, [40, 70, 96]); g.set(x - 1.6, y - 1.4, [154, 255, 216]); break;
     case 'hole': g.ell(x, y, 1.6, 1, [106, 78, 50]); g.ell(x, y + 0.1, 0.9, 0.5, [26, 16, 8]); break;
     case 'parasol': g.tri(x - 1.5, y, x + 1.5, y, x, y - 1.3, [255, 138, 184]); g.line(x, y, x, y + 1.4, [120, 80, 50]); break;
@@ -1122,7 +1120,7 @@ export function uniqueIcon(key, it) {
 
 /* ---------- dungeon portals: each dungeon has its own gate ---------- */
 const PCACHE2 = new Map();
-export const PORTAL_STYLE = { scp: 'bars', maze: 'grove', pirate: 'cove', crypt: 'tomb', hive: 'hive', sanctum: 'wave', forge: 'forge', mire: 'bog', abyss: 'rift', gaol: 'bars', gloam: 'bloom', citadel: 'gate', frost: 'ice', fair: 'tent', keep: 'crown', prayer: 'shrine', waning: 'moonwell', duel: 'twinmirror', bloomhall: 'flowergate', putty: 'sinkhole', trench: 'deep' };
+export const PORTAL_STYLE = { maze: 'grove', pirate: 'cove', crypt: 'tomb', hive: 'hive', sanctum: 'wave', forge: 'forge', mire: 'bog', abyss: 'rift', gaol: 'bars', gloam: 'bloom', citadel: 'gate', frost: 'ice', fair: 'tent', keep: 'crown', prayer: 'shrine', waning: 'moonwell', duel: 'twinmirror', bloomhall: 'flowergate', putty: 'sinkhole', trench: 'deep' };
 export function portalSprite(d) {
   if (PCACHE2.has(d)) return PCACHE2.get(d);
   const D = DUNGEONS[d], c = rgb(D.color), fl = rgb(D.floor), st = darken(rgb(D.wall), -0.1), stone = lighten(st, 0.35), g = new Grid(20, 24), dark = darken(c, 0.7), w = [255, 255, 255];
